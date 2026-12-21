@@ -24,15 +24,16 @@ target\release\ds-proxy-rs.exe      # 约 5.7 MB，拷贝到任意目录双击�
 
 首次双击运行后：
 
-1. 托盘区出现蓝色圆形图标（左键双击 = 打开配置文件）。
-2. 自动生成 `%APPDATA%\ds-proxy-rs\config.json` 与 exe 同目录下的 `log\proxy.log`。
-3. 开始监听 `127.0.0.1:18080`。
+1. 托盘区出现图标（“蓝白红“）。
+2. 自动生成 `%APPDATA%\ds-proxy-rs\config.json` 
+3. 在 exe 文件所在目录下生成 `log\proxy.log`。
+4. 开始监听 `127.0.0.1:18080`。
 
 **calibre viewer 设置**：
 
-| 项 | 值 |
-|---|---|
-| AI URL | `http://127.0.0.1:18080/v1` |
+| 项       | 值                                            |
+| ------- | -------------------------------------------- |
+| AI URL  | `http://127.0.0.1:18080/v1`                  |
 | API Key | 你的上游 API Key（如 tokenhub 的 `sk-...`），会原样随请求转发 |
 
 > 也可以不填真实 Key：在配置里用 `injections[].headers.set.authorization` 把 Key 写进代理，
@@ -40,13 +41,13 @@ target\release\ds-proxy-rs.exe      # 约 5.7 MB，拷贝到任意目录双击�
 
 ### 托盘菜单
 
-| 项 | 行为 |
-|---|---|
-| `ds-proxy-rs  \|  127.0.0.1:18080 -> upstream` | 状态行（禁用态） |
-| 打开配置文件 | 用系统默认程序打开 `config.json` |
-| 重载配置 | 重新读取并校验 `config.json`，立刻生效；非法配置会弹窗并保留旧配置 |
-| 打开日志文件 | 打开 `proxy.log` |
-| 退出 | 取消服务 → 等连接收尾（≤3s）→ 进程彻底退出 |
+| 项                                              | 行为                                       |
+| ---------------------------------------------- | ---------------------------------------- |
+| `ds-proxy-rs  \|  127.0.0.1:18080 -> upstream` | 状态行（禁用态）                                 |
+| 打开配置文件                                         | 用系统默认程序打开 `config.json`                  |
+| 重载配置                                           | 重新读取并校验 `config.json`，立刻生效；非法配置会弹窗并保留旧配置 |
+| 显示日志文件位置                                       | 弹窗显示 `proxy.log` 的完整路径                    |
+| 退出                                             | 取消服务 → 等连接收尾（≤3s）→ 进程彻底退出                |
 
 再次双击 exe 会弹出「ds-proxy-rs 已经在运行了」并退出（命名互斥量单实例）。
 
@@ -78,23 +79,23 @@ pwsh .\test.ps1     # 观察：reasoning_content hits: 0，流式输出正常
 
 `cargo test` 覆盖的行为契约：
 
-| # | 契约 | 测试 |
-|---|---|---|
-| C1 | 转发 URL = upstream + 原始 path **含 query** | `c1_c2_c3_c4_inject_and_forward` |
-| C2 | 仅 `.../chat/completions`（去尾 `/`）且 body 非空时注入 | `c2_injection_boundaries`、`injection::tests::*` |
-| C3 | JSON object → 覆盖写 `thinking`；非法 JSON / 非 object → 原始字节透传；中文不转义 | `c1_*`、`c2_injection_boundaries` |
-| C4 | hop-by-hop 头 + `host` + `content-length` 被剔除；host / content-length 由客户端按上游重算 | `c1_*`、`forwarded_host_is_upstream_not_proxy` |
-| C5 | 上游有 `content-length` → 保留且与字节数一致；无 → chunked；两者不共存 | `c5_stream_without_content_length_is_chunked`、`c5_response_content_length_preserved` |
-| C6 | `HEAD` / `204` / `304` / `1xx` 无响应体 | `c6_no_body_scenarios` |
-| C7 | SSE 逐块转发；客户端提前断开不影响后续请求 | `c7_sse_streams_incrementally`、`c7_client_disconnect_does_not_break_proxy` |
-| C8 | 上游 4xx/5xx 原样透传（状态/body/content-type）；连接失败 → `502 {"error":"..."}` | `c8_upstream_http_errors_pass_through`、`c8_connect_failure_returns_502_json` |
-| C9 | 仅 GET/HEAD/POST，其余 405 | `c9_unsupported_methods_return_405` |
-| C10 | 上游 DNS 默认只解析 IPv4，可关闭 | `dns::tests::resolves_localhost_to_ipv4_first` |
+| #   | 契约                                                                           | 测试                                                                                   |
+| --- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| C1  | 转发 URL = upstream + 原始 path **含 query**                                      | `c1_c2_c3_c4_inject_and_forward`                                                     |
+| C2  | 仅 `.../chat/completions`（去尾 `/`）且 body 非空时注入                                 | `c2_injection_boundaries`、`injection::tests::*`                                      |
+| C3  | JSON object → 覆盖写 `thinking`；非法 JSON / 非 object → 原始字节透传；中文不转义               | `c1_*`、`c2_injection_boundaries`                                                     |
+| C4  | hop-by-hop 头 + `host` + `content-length` 被剔除；host / content-length 由客户端按上游重算 | `c1_*`、`forwarded_host_is_upstream_not_proxy`                                        |
+| C5  | 上游有 `content-length` → 保留且与字节数一致；无 → chunked；两者不共存                           | `c5_stream_without_content_length_is_chunked`、`c5_response_content_length_preserved` |
+| C6  | `HEAD` / `204` / `304` / `1xx` 无响应体                                          | `c6_no_body_scenarios`                                                               |
+| C7  | SSE 逐块转发；客户端提前断开不影响后续请求                                                      | `c7_sse_streams_incrementally`、`c7_client_disconnect_does_not_break_proxy`           |
+| C8  | 上游 4xx/5xx 原样透传（状态/body/content-type）；连接失败 → `502 {"error":"..."}`           | `c8_upstream_http_errors_pass_through`、`c8_connect_failure_returns_502_json`         |
+| C9  | 仅 GET/HEAD/POST，其余 405                                                       | `c9_unsupported_methods_return_405`                                                  |
+| C10 | 上游 DNS 默认只解析 IPv4，可关闭                                                        | `dns::tests::resolves_localhost_to_ipv4_first`                                       |
 
 ### 待本机手工验收（GUI 相关，无法自动化）
 
 - [ ] 双击 exe：托盘出现图标、无控制台黑框、任务管理器有 `ds-proxy-rs.exe`
-- [ ] 菜单 5 项：状态行文本正确；「打开配置文件」「打开日志文件」能打开文件
+- [ ] 菜单 5 项：状态行文本正确；「打开配置文件」能打开文件；「显示日志文件位置」弹窗显示正确路径
 - [ ] 「重载配置」：改 `upstream` 或 `injections` 后保存 → 点重载 → 下一请求生效（日志可见新规则名）
 - [ ] 「重载配置」改端口：新端口可用、旧端口拒绝连接；改成被占用端口 → 弹窗报错且旧端口继续服务
 - [ ] 「重载配置」把 `config.json` 改成非法 JSON → 弹窗报错、旧配置继续工作
@@ -111,25 +112,25 @@ pwsh .\test.ps1     # 观察：reasoning_content hits: 0，流式输出正常
 
 ### 3.1 顶层字段
 
-| 字段 | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `listen.host` | string | `"127.0.0.1"` | 仅本机回环（`localhost` 等价 127.0.0.1） |
-| `listen.port` | u16 | `18080` | 改端口后重载会重建 listener |
-| `upstream` | string | `"https://tokenhub.tencentmaas.com"` | 上游根地址，末尾 `/` 自动剥掉 |
-| `network.ipv4_only` | bool | `true` | 只解析 IPv4（解决 IPv6 不通时卡几十秒） |
-| `network.connect_timeout_secs` | u64 | `10` | TCP+TLS 连接超时 |
-| `network.response_head_timeout_secs` | u64 | `120` | 等待上游响应头的上限（SSE 正文不受此限制） |
-| `network.stream_idle_timeout_secs` | u64 | `300` | 响应体相邻两块之间的最大间隔，超时即关闭该流 |
-| `network.max_body_bytes` | usize | `33554432` | 请求体上限（32 MiB），超限返回 413 |
-| `proxy.strip_request_headers` | string[] | hop-by-hop + `host` + `content-length` | 转发前从请求剔除的头（大小写不敏感） |
-| `proxy.strip_response_headers` | string[] | hop-by-hop + `content-length` | 转发前从响应剔除的头 |
-| `proxy.preserve_upstream_content_length` | bool | `true` | 保留上游的 `content-length`（有则定长、无则 chunked） |
-| `injections` | 规则数组 | 1 条关思考规则 | 见 §4 |
-| `log.file` | string | `log\proxy.log` | 相对路径基于 **exe 所在目录**（不是进程 CWD）；支持 `%VAR%` 与绝对路径 |
-| `log.level` | string | `"info"` | `trace`/`debug`/`info`/`warn`/`error`/`off` |
-| `log.max_bytes` | u64 | `10485760`（10 MiB） | 单文件上限，超过即轮转（`0` = 不轮转） |
-| `log.keep` | usize | `1` | 保留历史份数（`proxy.log.1` …）；默认磁盘占用硬上限 ≈ 20 MiB |
-| `runtime.worker_threads` | usize | `2` | tokio 工作线程数 |
+| 字段                                       | 类型       | 默认                                     | 说明                                             |
+| ---------------------------------------- | -------- | -------------------------------------- | ---------------------------------------------- |
+| `listen.host`                            | string   | `"127.0.0.1"`                          | 仅本机回环（`localhost` 等价 127.0.0.1）                |
+| `listen.port`                            | u16      | `18080`                                | 改端口后重载会重建 listener                             |
+| `upstream`                               | string   | `"https://tokenhub.tencentmaas.com"`   | 上游根地址，末尾 `/` 自动剥掉                              |
+| `network.ipv4_only`                      | bool     | `true`                                 | 只解析 IPv4（解决 IPv6 不通时卡几十秒）                      |
+| `network.connect_timeout_secs`           | u64      | `10`                                   | TCP+TLS 连接超时                                   |
+| `network.response_head_timeout_secs`     | u64      | `120`                                  | 等待上游响应头的上限（SSE 正文不受此限制）                        |
+| `network.stream_idle_timeout_secs`       | u64      | `300`                                  | 响应体相邻两块之间的最大间隔，超时即关闭该流                         |
+| `network.max_body_bytes`                 | usize    | `33554432`                             | 请求体上限（32 MiB），超限返回 413                         |
+| `proxy.strip_request_headers`            | string[] | hop-by-hop + `host` + `content-length` | 转发前从请求剔除的头（大小写不敏感）                             |
+| `proxy.strip_response_headers`           | string[] | hop-by-hop + `content-length`          | 转发前从响应剔除的头                                     |
+| `proxy.preserve_upstream_content_length` | bool     | `true`                                 | 保留上游的 `content-length`（有则定长、无则 chunked）        |
+| `injections`                             | 规则数组     | 1 条关思考规则                               | 见 §4                                           |
+| `log.file`                               | string   | `log\proxy.log`                        | 相对路径基于 **exe 所在目录**（不是进程 CWD）；支持 `%VAR%` 与绝对路径 |
+| `log.level`                              | string   | `"info"`                               | `trace`/`debug`/`info`/`warn`/`error`/`off`    |
+| `log.max_bytes`                          | u64      | `10485760`（10 MiB）                     | 单文件上限，超过即轮转（`0` = 不轮转）                         |
+| `log.keep`                               | usize    | `1`                                    | 保留历史份数（`proxy.log.1` …）；默认磁盘占用硬上限 ≈ 20 MiB     |
+| `runtime.worker_threads`                 | usize    | `2`                                    | tokio 工作线程数                                    |
 
 默认的 hop-by-hop 头清单：
 `connection`、`keep-alive`、`proxy-authenticate`、`proxy-authorization`、`te`、`trailers`、
@@ -137,10 +138,10 @@ pwsh .\test.ps1     # 观察：reasoning_content hits: 0，流式输出正常
 
 ### 3.2 环境变量（优先级最高，兼容旧 Python 脚本）
 
-| 变量 | 覆盖字段 |
-|---|---|
-| `DS_PROXY_UPSTREAM` | `upstream` |
-| `DS_PROXY_PORT` | `listen.port` |
+| 变量                   | 覆盖字段                                    |
+| -------------------- | --------------------------------------- |
+| `DS_PROXY_UPSTREAM`  | `upstream`                              |
+| `DS_PROXY_PORT`      | `listen.port`                           |
 | `DS_PROXY_IPV4_ONLY` | `network.ipv4_only`（`"0"` = 关闭，其余 = 开启） |
 
 ### 3.3 默认配置文件
@@ -199,22 +200,22 @@ pwsh .\test.ps1     # 观察：reasoning_content hits: 0，流式输出正常
 
 ### 4.1 字段说明
 
-| 字段 | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `name` | string | 必填 | 规则名，出现在日志里 |
-| `enabled` | bool | `true` | 缺省视为启用；写 `false` 可临时关掉 |
-| `match.methods` | string[] | 空 = 全部 | 如 `["POST"]` |
-| `match.path_suffix` | string | 空 = 全部 | 剥离 query、去掉尾部 `/` 后做 `ends_with` 判断；`/chat/completions` 会命中 `/v1/chat/completions`、`/chat/completions/` |
-| `match.path_regex` | string | 无 | 与 `path_suffix` 二选一（同时写则都需满足）；Rust regex 语法 |
-| `match.require_body` | bool | `false` | `true` 时 body 为空不套用该规则 |
-| `body.require_json_object` | bool | `true` | 仅允许 JSON object 被改写；解析失败/非 object → 该规则 body 部分跳过，**原字节透传** |
-| `body.overwrite` | bool | `true` | `true` 覆盖同名键（递归深合并）；`false` 只补缺失的键，客户端已有的值不动 |
-| `body.set` | object | `{}` | 要写入的键值（顶层键，值可嵌套；`overwrite=false` 时递归合并） |
-| `body.remove` | string[] | `[]` | 点分路径数组，如 `["reasoning_effort", "thinking.budget_tokens"]` |
-| `headers.set` | object | `{}` | 对**请求头**设置/覆盖，大小写不敏感 |
-| `headers.remove` | string[] | `[]` | 从请求头删除 |
-| `stop` | bool | `false` | 命中后是否终止后续规则 |
-| `response` | — | — | **预留**，v1 只解析不执行（配置了会写一条 warn 日志） |
+| 字段                         | 类型       | 默认      | 说明                                                                                                      |
+| -------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `name`                     | string   | 必填      | 规则名，出现在日志里                                                                                              |
+| `enabled`                  | bool     | `true`  | 缺省视为启用；写 `false` 可临时关掉                                                                                  |
+| `match.methods`            | string[] | 空 = 全部  | 如 `["POST"]`                                                                                            |
+| `match.path_suffix`        | string   | 空 = 全部  | 剥离 query、去掉尾部 `/` 后做 `ends_with` 判断；`/chat/completions` 会命中 `/v1/chat/completions`、`/chat/completions/` |
+| `match.path_regex`         | string   | 无       | 与 `path_suffix` 二选一（同时写则都需满足）；Rust regex 语法                                                             |
+| `match.require_body`       | bool     | `false` | `true` 时 body 为空不套用该规则                                                                                  |
+| `body.require_json_object` | bool     | `true`  | 仅允许 JSON object 被改写；解析失败/非 object → 该规则 body 部分跳过，**原字节透传**                                             |
+| `body.overwrite`           | bool     | `true`  | `true` 覆盖同名键（递归深合并）；`false` 只补缺失的键，客户端已有的值不动                                                            |
+| `body.set`                 | object   | `{}`    | 要写入的键值（顶层键，值可嵌套；`overwrite=false` 时递归合并）                                                                |
+| `body.remove`              | string[] | `[]`    | 点分路径数组，如 `["reasoning_effort", "thinking.budget_tokens"]`                                               |
+| `headers.set`              | object   | `{}`    | 对**请求头**设置/覆盖，大小写不敏感                                                                                    |
+| `headers.remove`           | string[] | `[]`    | 从请求头删除                                                                                                  |
+| `stop`                     | bool     | `false` | 命中后是否终止后续规则                                                                                             |
+| `response`                 | —        | —       | **预留**，v1 只解析不执行（配置了会写一条 warn 日志）                                                                       |
 
 执行顺序：请求头操作先于 body 操作互不影响；body 只有 `body` 非空且在解析成功时才会重新序列化
 （紧凑格式、UTF-8，中文不转义）。

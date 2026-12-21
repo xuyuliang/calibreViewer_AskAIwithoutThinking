@@ -35,7 +35,7 @@ impl Tray {
         let sep1 = PredefinedMenuItem::separator();
         let open_cfg = MenuItem::with_id("open-config", "打开配置文件", true, None::<Accelerator>);
         let reload = MenuItem::with_id("reload", "重载配置", true, None::<Accelerator>);
-        let open_log = MenuItem::with_id("open-log", "打开日志文件", true, None::<Accelerator>);
+        let open_log = MenuItem::with_id("open-log", "显示日志文件位置", true, None::<Accelerator>);
         let sep2 = PredefinedMenuItem::separator();
         let quit = MenuItem::with_id("quit", "退出", true, None::<Accelerator>);
 

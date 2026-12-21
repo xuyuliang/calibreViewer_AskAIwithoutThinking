@@ -186,10 +186,7 @@ async fn control_loop(
         match cmd {
             tray::Command::Reload => reload(&shared, &cfg_path, &mut server).await,
             tray::Command::OpenConfig => open_with_default(&cfg_path),
-            tray::Command::OpenLog => {
-                let path = shared.load().cfg.log_file_path();
-                open_with_default(&path);
-            }
+            tray::Command::OpenLog => show_log_location(&shared),
             tray::Command::Quit => break,
         }
     }
@@ -242,6 +239,16 @@ async fn reload(shared: &proxy::Shared, cfg_path: &Path, server: &mut ServerHand
             ));
         }
     }
+}
+
+fn show_log_location(shared: &proxy::Shared) {
+    let path = shared.load().cfg.log_file_path();
+    let msg = if path.exists() {
+        format!("日志文件位置：\n{}", path.display())
+    } else {
+        format!("日志文件位置：\n{}\n\n（日志文件尚未创建）", path.display())
+    };
+    message_box(&msg);
 }
 
 fn open_with_default(path: &Path) {

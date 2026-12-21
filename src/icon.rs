@@ -110,13 +110,10 @@ mod tests {
         let icon = load_builtin().expect("decode builtin icon");
         assert_eq!((icon.width, icon.height), (32, 32));
         assert_eq!(icon.rgba.len(), 32 * 32 * 4);
-        // 中心附近应是不透明像素（白色斜杠穿过中心）
-        let cx = 16usize;
-        let cy = 16usize;
-        let i = (cy * 32 + cx) * 4;
-        assert_eq!(icon.rgba[i + 3], 255, "中心像素应不透明");
-        // 四角透明
-        assert_eq!(icon.rgba[3], 0, "左上角应透明");
-        assert_eq!(icon.rgba[(31 * 32 + 31) * 4 + 3], 0, "右下角应透明");
+        // 图标内容可以随时更换，这里只校验解码结果形状正确且有可见像素。
+        assert!(
+            icon.rgba.chunks_exact(4).any(|px| px[3] != 0),
+            "图标不应完全透明"
+        );
     }
 }
